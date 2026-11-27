@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pruebas simuladas · Comunicación serial</title>
+    <script src="../src/js/serial.js" defer></script>
+    <script src="serial-tests.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>Pruebas simuladas del protocolo serial</h1>
+      <p>
+        Se usa un puerto falso en el navegador; estas pruebas no conectan ni
+        transmiten datos a un Arduino real.
+      </p>
+      <p id="serial-test-summary" role="status">Ejecutando pruebas…</p>
+      <ol id="serial-test-results"></ol>
+    </main>
+  </body>
+</html>

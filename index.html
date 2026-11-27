@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Simulador local para administrar instrumentos y palabras de prueba ARINC 429."
+    />
+    <title>ARINC-429-completo</title>
+    <link rel="stylesheet" href="src/css/styles.css" />
+    <script src="src/js/arinc429.js" defer></script>
+    <script src="src/js/serial.js" defer></script>
+    <script src="src/js/voltage-output.js" defer></script>
+    <script src="src/js/app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-content">
+        <p class="eyebrow">Herramienta de desarrollo</p>
+        <h1>ARINC-429-completo</h1>
+        <p class="subtitle">Administración y preparación de envíos ARINC 429</p>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <section class="welcome-card" aria-labelledby="welcome-title">
+        <p class="eyebrow">Etapa 6 · Simulación de salida de tensión</p>
+        <h2 id="welcome-title">Instrumentos, envíos y codificación de prueba</h2>
+        <p>
+          Registrá instrumentos y envíos asociados. Los datos se guardan en este
+          navegador para conservarlos entre visitas.
+        </p>
+        <p id="app-status" class="status" role="status" aria-live="polite">
+          Cargando instrumentos…
+        </p>
+      </section>
+
+      <section class="workspace-section" aria-labelledby="instruments-section-title">
+        <div class="workspace-heading">
+          <div>
+            <p class="eyebrow">Administración</p>
+            <h2 id="instruments-section-title">Instrumentos</h2>
+          </div>
+        </div>
+
+        <section class="instrument-panel" aria-labelledby="instrument-form-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Datos del instrumento</p>
+              <h3 id="instrument-form-title">Registrar instrumento</h3>
+            </div>
+          </div>
+
+          <form id="instrument-form" novalidate>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="instrument-name">Nombre</label>
+                <input
+                  id="instrument-name"
+                  name="name"
+                  type="text"
+                  autocomplete="off"
+                  aria-describedby="name-error"
+                  required
+                />
+                <span class="field-error" id="name-error"></span>
+              </div>
+              <div class="form-field">
+                <label for="instrument-min">Valor mínimo</label>
+                <input
+                  id="instrument-min"
+                  name="minValue"
+                  type="number"
+                  step="any"
+                  aria-describedby="min-error"
+                  required
+                />
+                <span class="field-error" id="min-error"></span>
+              </div>
+              <div class="form-field">
+                <label for="instrument-max">Valor máximo</label>
+                <input
+                  id="instrument-max"
+                  name="maxValue"
+                  type="number"
+                  step="any"
+                  aria-describedby="max-error"
+                  required
+                />
+                <span class="field-error" id="max-error"></span>
+              </div>
+            </div>
+            <div class="config-simulation-note" role="note">
+              Configuración de prueba, sin asignación aeronáutica real. Verificá
+              cada valor con una especificación autorizada antes de cualquier uso
+              fuera de esta simulación.
+            </div>
+            <div class="form-grid config-grid">
+              <div class="form-field">
+                <label for="instrument-label">Label (octal)</label>
+                <input
+                  id="instrument-label"
+                  name="label"
+                  type="text"
+                  inputmode="numeric"
+                  pattern="[0-3][0-7]{2}"
+                  value="000"
+                  maxlength="3"
+                  aria-describedby="label-help label-error"
+                  required
+                />
+                <small id="label-help">Tres dígitos octales: 000–377. Valor de prueba.</small>
+                <span class="field-error" id="label-error"></span>
+              </div>
+              <div class="form-field">
+                <label for="instrument-sdi">SDI (bits 9–10)</label>
+                <select id="instrument-sdi" name="sdi" aria-describedby="sdi-error" required>
+                  <option value="00" selected>00</option>
+                  <option value="01">01</option>
+                  <option value="10">10</option>
+                  <option value="11">11</option>
+                </select>
+                <span class="field-error" id="sdi-error"></span>
+              </div>
+              <div class="form-field">
+                <label for="instrument-format">Formato de datos</label>
+                <select id="instrument-format" name="format" aria-describedby="format-error" required>
+                  <option value="BNR" selected>BNR (simulación)</option>
+                  <option value="BCD">BCD (simulación simplificada)</option>
+                </select>
+                <small id="format-help">
+                  BNR de prueba: entero con signo en complemento a dos, bits 11–29.
+                </small>
+                <span class="field-error" id="format-error"></span>
+              </div>
+              <div class="form-field">
+                <label for="instrument-resolution">Resolución / factor</label>
+                <input
+                  id="instrument-resolution"
+                  name="resolution"
+                  type="number"
+                  min="0"
+                  step="any"
+                  value="1"
+                  required
+                />
+                <small>Unidades de ingeniería por cuenta codificada.</small>
+                <span class="field-error" id="resolution-error"></span>
+              </div>
+              <div class="form-field">
+                <label for="instrument-ssm">SSM (bits 30–31)</label>
+                <select id="instrument-ssm" name="ssm" aria-describedby="ssm-error" required>
+                  <option value="00" selected>00 · valor de prueba</option>
+                  <option value="01">01 · valor de prueba</option>
+                  <option value="10">10 · valor de prueba</option>
+                  <option value="11">11 · valor de prueba</option>
+                </select>
+                <small>Se conserva como campo binario; no se asigna significado aeronáutico.</small>
+                <span class="field-error" id="ssm-error"></span>
+              </div>
+              <div class="form-field">
+                <label for="instrument-unit">Unidad de medida</label>
+                <input
+                  id="instrument-unit"
+                  name="unit"
+                  type="text"
+                  value="unidades simuladas"
+                  autocomplete="off"
+                  required
+                />
+                <span class="field-error" id="unit-error"></span>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="button button-primary" id="submit-button" type="submit">
+                Registrar instrumento
+              </button>
+              <button class="button button-secondary" id="cancel-edit" type="button" hidden>
+                Cancelar edición
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section class="instrument-panel" aria-labelledby="instrument-list-title">
+          <div class="section-heading list-heading">
+            <div>
+              <p class="eyebrow">Inventario local</p>
+              <h3 id="instrument-list-title">Instrumentos registrados</h3>
+            </div>
+            <span class="record-count" id="instrument-count">0 instrumentos</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Nombre</th>
+                  <th scope="col">Valor mínimo</th>
+                  <th scope="col">Valor máximo</th>
+                  <th scope="col">Configuración (simulada)</th>
+                  <th scope="col" aria-label="Acciones"></th>
+                </tr>
+              </thead>
+              <tbody id="instrument-list"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="workspace-section" aria-labelledby="shipments-section-title">
+        <div class="workspace-heading">
+          <div>
+            <p class="eyebrow">Registro de datos</p>
+            <h2 id="shipments-section-title">Envíos</h2>
+          </div>
+          <p id="shipments-status" class="status" role="status" aria-live="polite">
+            Cargando envíos…
+          </p>
+        </div>
+
+        <section class="instrument-panel" aria-labelledby="shipment-form-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Nuevo registro</p>
+              <h3 id="shipment-form-title">Crear envío</h3>
+            </div>
+          </div>
+          <form id="shipment-form" novalidate>
+            <div class="form-grid shipment-form-grid">
+              <div class="form-field">
+                <label for="shipment-instrument">Instrumento</label>
+                <select
+                  id="shipment-instrument"
+                  name="instrumentId"
+                  aria-describedby="shipment-instrument-error"
+                  required
+                >
+                  <option value="">Seleccioná un instrumento</option>
+                </select>
+                <span class="field-error" id="shipment-instrument-error"></span>
+              </div>
+              <div class="range-summary" aria-live="polite">
+                <div>
+                  <span class="range-label">Valor mínimo permitido</span>
+                  <strong id="shipment-range-min">—</strong>
+                </div>
+                <div>
+                  <span class="range-label">Valor máximo permitido</span>
+                  <strong id="shipment-range-max">—</strong>
+                </div>
+              </div>
+              <div class="form-field">
+                <label for="shipment-value">Valor a enviar</label>
+                <input
+                  id="shipment-value"
+                  name="value"
+                  type="number"
+                  step="any"
+                  aria-describedby="shipment-value-error"
+                  required
+                />
+                <span class="field-error" id="shipment-value-error"></span>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="button button-primary" id="shipment-submit" type="submit">
+                Registrar envío
+              </button>
+              <button class="button button-secondary" id="shipment-cancel-edit" type="button" hidden>
+                Cancelar edición
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section
+          class="instrument-panel word-result-panel"
+          id="word-result-panel"
+          aria-labelledby="word-result-title"
+          aria-live="polite"
+          hidden
+        >
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Palabra generada · USB serial no es una señal ARINC 429</p>
+              <h3 id="word-result-title">Palabra ARINC 429 de prueba</h3>
+            </div>
+          </div>
+          <p id="word-result-context" class="word-context"></p>
+          <div class="word-hex-row">
+            <span>Hexadecimal</span>
+            <code id="word-hex"></code>
+          </div>
+          <p class="word-order-note">
+            Vista binaria en orden de palabra, bits 32 → 1; la transmisión serial
+            empieza por el bit 1. El Label se configura en octal y sus bits se
+            invierten al ubicarlo en el byte del word.
+          </p>
+          <div id="word-binary" class="word-binary" aria-label="Campos binarios de la palabra"></div>
+          <dl class="word-details">
+            <div><dt>Label (octal)</dt><dd id="word-label"></dd></div>
+            <div><dt>SDI</dt><dd id="word-sdi"></dd></div>
+            <div><dt>Data</dt><dd id="word-data"></dd></div>
+            <div><dt>SSM</dt><dd id="word-ssm"></dd></div>
+            <div><dt>Paridad</dt><dd id="word-parity"></dd></div>
+          </dl>
+          <p id="word-validation" class="word-validation" role="status"></p>
+        </section>
+
+        <section class="instrument-panel" aria-labelledby="shipment-list-title">
+          <div class="section-heading list-heading">
+            <div>
+              <p class="eyebrow">Historial local</p>
+              <h3 id="shipment-list-title">Envíos registrados</h3>
+            </div>
+            <span class="record-count" id="shipment-count">0 envíos</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">N.º</th>
+                  <th scope="col">Instrumento</th>
+                  <th scope="col">Valor</th>
+                  <th scope="col">Fecha y hora</th>
+                  <th scope="col">Palabra</th>
+                  <th scope="col" aria-label="Acciones"></th>
+                </tr>
+              </thead>
+              <tbody id="shipment-list"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="workspace-section" aria-labelledby="serial-section-title">
+        <div class="workspace-heading">
+          <div>
+            <p class="eyebrow">Prueba controlada por USB</p>
+            <h2 id="serial-section-title">COMUNICACIÓN SERIAL</h2>
+          </div>
+          <p id="serial-connection-status" class="status" role="status" aria-live="polite">
+            Desconectado
+          </p>
+        </div>
+
+        <section class="instrument-panel" aria-labelledby="serial-controls-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Web Serial API</p>
+              <h3 id="serial-controls-title">Conexión con Arduino</h3>
+            </div>
+            <span id="serial-port-label" class="record-count">Ningún puerto seleccionado</span>
+          </div>
+
+          <div class="serial-warning" role="note">
+            Esta función solo envía texto hexadecimal por USB. No genera una señal
+            eléctrica ARINC 429 y no debe conectarse a instrumentos aeronáuticos.
+          </div>
+          <p id="serial-support-note" class="serial-support-note"></p>
+
+          <div class="serial-controls">
+            <div class="form-field serial-baud-field">
+              <label for="serial-baud-rate">Velocidad (baud rate)</label>
+              <select id="serial-baud-rate">
+                <option value="9600">9600</option>
+                <option value="19200">19200</option>
+                <option value="38400">38400</option>
+                <option value="57600">57600</option>
+                <option value="115200" selected>115200</option>
+              </select>
+            </div>
+            <button class="button button-primary" id="serial-connect" type="button">
+              Conectar Arduino
+            </button>
+            <button class="button button-secondary" id="serial-disconnect" type="button" disabled>
+              Desconectar
+            </button>
+            <button class="button button-secondary" id="serial-connect-simulated" type="button">
+              Probar en modo simulado
+            </button>
+          </div>
+
+          <div class="serial-send-panel">
+            <div class="form-field">
+              <label for="serial-shipment">Envío con palabra ARINC 429</label>
+              <select id="serial-shipment">
+                <option value="">Seleccioná un envío con palabra generada</option>
+              </select>
+            </div>
+            <div class="serial-word-preview">
+              <span>Mensaje que se enviará</span>
+              <code id="serial-word-preview">—</code>
+            </div>
+            <button class="button button-primary" id="serial-send" type="button" disabled>
+              Enviar palabra ARINC 429
+            </button>
+          </div>
+
+          <p id="serial-send-status" class="status serial-send-status" role="status" aria-live="polite">
+            Conectá un puerto o iniciá la simulación para probar el envío.
+          </p>
+        </section>
+      </section>
+
+      <section class="workspace-section" aria-labelledby="voltage-section-title">
+        <div class="workspace-heading">
+          <div>
+            <p class="eyebrow">Segunda salida · simulación</p>
+            <h2 id="voltage-section-title">SALIDA DE TENSIÓN</h2>
+          </div>
+          <p id="voltage-output-state" class="status" role="status" aria-live="polite">
+            Seleccioná un envío para calcular la tensión simulada.
+          </p>
+        </div>
+
+        <section class="instrument-panel voltage-panel" aria-labelledby="voltage-controls-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Interfaz independiente de salida</p>
+              <h3 id="voltage-controls-title">Representación de baja tensión</h3>
+            </div>
+            <span class="record-count">Simulación 0–5 V</span>
+          </div>
+
+          <div class="voltage-warning" role="note">
+            Este valor es un cálculo de software, no una tensión eléctrica presente
+            en un pin o conector. No representa una señal ARINC 429 ni debe
+            conectarse a Arduino o a instrumentos aeronáuticos.
+          </div>
+
+          <div class="form-grid voltage-form-grid">
+            <div class="form-field">
+              <label for="voltage-shipment">Envío con palabra ARINC 429 válida</label>
+              <select id="voltage-shipment">
+                <option value="">No hay envíos con palabra válida</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="voltage-minimum">Tensión mínima simulada (V)</label>
+              <input
+                id="voltage-minimum"
+                name="voltageMinimum"
+                type="number"
+                min="0"
+                max="5"
+                step="0.1"
+                value="0"
+                aria-describedby="voltage-minimum-error voltage-range-help"
+              />
+              <span class="field-error" id="voltage-minimum-error"></span>
+            </div>
+            <div class="form-field">
+              <label for="voltage-maximum">Tensión máxima simulada (V)</label>
+              <input
+                id="voltage-maximum"
+                name="voltageMaximum"
+                type="number"
+                min="0"
+                max="5"
+                step="0.1"
+                value="5"
+                aria-describedby="voltage-maximum-error voltage-range-help"
+              />
+              <span class="field-error" id="voltage-maximum-error"></span>
+            </div>
+          </div>
+          <p id="voltage-range-help" class="voltage-help">
+            El rango se escala linealmente desde el mínimo y máximo del instrumento.
+            Configurá ambos extremos entre 0 y 5 V.
+          </p>
+
+          <dl class="voltage-results">
+            <div><dt>Instrumento</dt><dd id="voltage-instrument">—</dd></div>
+            <div><dt>Valor del envío</dt><dd id="voltage-value">—</dd></div>
+            <div><dt>Unidad</dt><dd id="voltage-unit">—</dd></div>
+            <div><dt>Tensión calculada</dt><dd id="voltage-calculated">—</dd></div>
+          </dl>
+
+          <div
+            id="voltage-meter"
+            class="voltage-meter"
+            role="meter"
+            aria-label="Representación visual de tensión simulada, máximo 5 voltios"
+            aria-valuemin="0"
+            aria-valuemax="5"
+            aria-valuenow="0"
+          >
+            <span id="voltage-meter-fill"></span>
+          </div>
+          <p class="voltage-meter-caption">Indicador visual simulado · escala fija de 0 a 5 V</p>
+        </section>
+      </section>
+
+      <section class="modules" aria-label="Módulos previstos">
+        <article class="module-card">
+          <h2>Salida eléctrica ARINC 429</h2>
+          <p>
+            Pendiente. Requerirá un diseño electrónico independiente y validado;
+            esta aplicación no conecta instrumentos aeronáuticos.
+          </p>
+          <span class="module-state">Pendiente</span>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Prototipo de software. No conectar a equipos aeronáuticos reales.</p>
+    </footer>
+  </body>
+</html>
